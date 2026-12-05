@@ -13,6 +13,11 @@ from typing import Any
 
 from pelican.log import LimitFilter
 from pelican.paginator import PaginationRule
+from pelican.themes._utils import (
+    get_theme_defaults,
+    get_theme_package_path,
+    resolve_theme,
+)
 
 
 def load_source(name: str, path: str) -> ModuleType:
@@ -213,7 +218,10 @@ def read_settings(
             )
 
         for p in ["PATH", "OUTPUT_PATH", "THEME", "CACHE_PATH"]:
-            if settings.get(p) is not None:
+            # A THEME that is not a path is left for resolve_theme() to reject
+            if settings.get(p) is not None and (
+                p != "THEME" or isinstance(settings[p], str | os.PathLike)
+            ):
                 absp = getabs(settings[p])
                 # THEME may be a name rather than a path
                 if p != "THEME" or os.path.exists(absp):
@@ -224,7 +232,34 @@ def read_settings(
                 getabs(pluginpath) for pluginpath in settings["PLUGIN_PATHS"]
             ]
 
-    settings = dict(copy.deepcopy(DEFAULT_CONFIG), **settings)
+    # Resolve the theme before merging in the defaults, so a theme can
+    # supply defaults that rank below the user's settings but above
+    # Pelican's own. An unset THEME is auto-detected here; "unset" can
+    # only be determined before the DEFAULT_CONFIG merge below.
+    theme = resolve_theme(
+        settings.get("THEME"),
+        base_path=os.path.dirname(os.path.abspath(path)) if path else None,
+    )
+    theme_defaults = get_theme_defaults(theme)
+    user_settings = settings
+
+    settings = {**copy.deepcopy(DEFAULT_CONFIG), **theme_defaults, **user_settings}
+    # Jinja customization dicts are merged key by key, so a theme can add
+    # filters, globals, and tests without clobbering the user's entries.
+    for key in ("JINJA_FILTERS", "JINJA_GLOBALS", "JINJA_TESTS"):
+        if key in theme_defaults or key in user_settings:
+            settings[key] = {
+                **theme_defaults.get(key, {}),
+                **user_settings.get(key, {}),
+            }
+
+    # THEME stays a filesystem path for all existing consumers; the
+    # package details live in their own keys. Only strings are stored,
+    # because settings are pickled into the content cache.
+    settings["THEME"] = theme.path
+    settings["THEME_PACKAGE"] = theme.package
+    settings["THEME_VERSION"] = theme.version
+
     settings = configure_settings(settings)
 
     # This is because there doesn't seem to be a way to pass extra
@@ -575,6 +610,13 @@ def handle_deprecated_settings(settings: Settings) -> Settings:
     return settings
 
 
+def _same_path(a: str, b: str) -> bool:
+    """Return True if the paths `a` and `b` name the same location."""
+    return os.path.normcase(os.path.realpath(a)) == os.path.normcase(
+        os.path.realpath(b)
+    )
+
+
 def configure_settings(settings: Settings) -> Settings:
     """Provide optimizations, error checking, and warnings for the given
     settings.
@@ -590,15 +632,23 @@ def configure_settings(settings: Settings) -> Settings:
     log_filter = settings.get("LOG_FILTER", DEFAULT_CONFIG["LOG_FILTER"])
     LimitFilter._ignore.update(set(log_filter))
 
-    # lookup the theme in "pelican/themes" if the given one doesn't exist
+    # If the given theme is a name rather than a path, resolve it: a
+    # built-in theme, an installed theme package, or a theme directory
+    # installed by `pelican-themes`. Callers that skip `read_settings()`
+    # — such as i18n_subsites, which sets THEME per language — get the
+    # theme's path but not its defaults. THEME_PACKAGE and THEME_VERSION
+    # are kept in step with THEME, so they never describe a theme other
+    # than the one in use.
     if not os.path.isdir(settings["THEME"]):
-        theme_path = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "themes", settings["THEME"]
-        )
-        if os.path.exists(theme_path):
-            settings["THEME"] = theme_path
-        else:
-            raise ValueError("Could not find the theme {}".format(settings["THEME"]))
+        theme = resolve_theme(settings["THEME"])
+        settings["THEME"] = theme.path
+        settings["THEME_PACKAGE"] = theme.package
+        settings["THEME_VERSION"] = theme.version
+    elif settings.get("THEME_PACKAGE"):
+        package_path = get_theme_package_path(settings["THEME_PACKAGE"])
+        if package_path is None or not _same_path(package_path, settings["THEME"]):
+            settings["THEME_PACKAGE"] = None
+            settings["THEME_VERSION"] = None
 
     # Clear CSS_FILE if the file doesn't exist in the theme
     css_file = settings.get("CSS_FILE")

@@ -23,6 +23,28 @@ __all__ = [
 
 
 @contextmanager
+def tmp_theme_path(path):
+    """Context manager for temporarily exposing theme packages.
+
+    path: a directory whose entries are theme packages and theme
+    directories, i.e. the contents of a `pelican/themes` directory.
+
+    This replaces `pelican.themes.__path__` for the duration of the
+    `with` block. The autouse fixture in `conftest.py` blocks
+    discovery of themes installed in the environment, so tests see only
+    the path given here.
+    """
+    import pelican.themes  # noqa: PLC0415
+
+    old_path = pelican.themes.__path__
+    try:
+        pelican.themes.__path__ = [path]
+        yield
+    finally:
+        pelican.themes.__path__ = old_path
+
+
+@contextmanager
 def temporary_folder():
     """creates a temporary folder, return it and delete it afterwards.
 
