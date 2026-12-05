@@ -17,15 +17,69 @@ def iter_namespace(ns_pkg):
     return pkgutil.iter_modules(ns_pkg.__path__, ns_pkg.__name__ + ".")
 
 
+def _find_package_spec(name):
+    """Return the spec for ``name`` if it is an importable package, else None."""
+    try:
+        spec = importlib.util.find_spec(name)
+    except (ImportError, ValueError):
+        return None
+    if spec is None or spec.submodule_search_locations is None:
+        # Not found, or found as a plain module instead of a package
+        return None
+    return spec
+
+
+def _iter_editable_namespace_names(ns_pkg):
+    """Yield names of direct subpackages of ``ns_pkg`` exposed by setuptools'
+    editable-install finders, which ``pkgutil.iter_modules()`` cannot see.
+
+    setuptools' default editable install (PEP 660) does not add the project's
+    source directory to the namespace package's ``__path__``. Instead it
+    installs an import hook whose module-level ``MAPPING`` lists the packages
+    provided by the distribution. Since ``iter_modules()`` only scans
+    ``__path__``, those packages stay invisible to plugin discovery (#3660).
+    Both ``MAPPING`` and the ``__editable___*_finder`` module name are
+    setuptools internals, so everything below is checked defensively and
+    anything unexpected is skipped rather than raising.
+    """
+    prefix = ns_pkg.__name__ + "."
+    for finder in list(sys.meta_path):
+        module_name = getattr(finder, "__module__", None)
+        if not (
+            isinstance(module_name, str)
+            and module_name.startswith("__editable___")
+            and module_name.endswith("_finder")
+        ):
+            continue
+        mapping = getattr(sys.modules.get(module_name), "MAPPING", None)
+        if not isinstance(mapping, dict):
+            continue
+        for name in mapping:
+            if (
+                isinstance(name, str)
+                and name.startswith(prefix)
+                # Only direct subpackages, e.g. `pelican.plugins.myplugin`
+                and "." not in name[len(prefix) :]
+            ):
+                yield name
+
+
 def get_namespace_plugins(ns_pkg=None):
     if ns_pkg is None:
         import pelican.plugins as ns_pkg  # noqa: PLC0415
 
-    return {
-        name: importlib.import_module(name)
-        for finder, name, ispkg in iter_namespace(ns_pkg)
-        if ispkg
-    }
+    names = [name for finder, name, ispkg in iter_namespace(ns_pkg) if ispkg]
+    # Plugins exposed only through an import hook (e.g. a setuptools editable
+    # install) are not on `ns_pkg.__path__`, so `iter_namespace()` misses
+    # them. Add them in sorted order to keep discovery deterministic.
+    seen = set(names)
+    for name in sorted(_iter_editable_namespace_names(ns_pkg)):
+        if name in seen or _find_package_spec(name) is None:
+            continue
+        names.append(name)
+        seen.add(name)
+
+    return {name: importlib.import_module(name) for name in names}
 
 
 def list_plugins(ns_pkg=None):
@@ -107,6 +161,17 @@ def load_plugins(settings):
                     plugin = namespace_plugins[plugin]
                 elif f"pelican.plugins.{plugin}" in namespace_plugins:
                     plugin = namespace_plugins[f"pelican.plugins.{plugin}"]
+                # A namespace plugin hidden behind an import hook (e.g. a
+                # setuptools editable install) is not discovered above, but it
+                # can still be resolved by its short name.
+                elif "." not in plugin and _find_package_spec(
+                    f"pelican.plugins.{plugin}"
+                ):
+                    try:
+                        plugin = importlib.import_module(f"pelican.plugins.{plugin}")
+                    except ImportError as e:
+                        logger.error("Cannot load plugin `%s`\n%s", plugin, e)
+                        continue
                 # try to import it
                 else:
                     try:
