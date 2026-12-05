@@ -64,6 +64,143 @@ To make your own theme, you must follow the following structure::
   templates if it helps you keep things organized while creating your theme.
 
 
+.. _theme-packages:
+
+Theme Packages
+==============
+
+Themes can also be installed as Python packages under the ``pelican.themes``
+namespace package, in the same way as :ref:`namespace plugins <plugins>`.
+Package themes are installed via Pip or similar package management tools,
+can declare dependencies such as the plugins a theme needs, and are
+managed with the same tools as the rest of your Python environment.
+
+.. note::
+
+   Package themes are managed by your package manager, not by
+   :doc:`pelican-themes`: ``pelican-themes -l`` lists them, but ``-r``,
+   ``-i``, ``-U``, and ``-s`` will refuse to act on them. Uninstall a packaged
+   theme with your package manager instead, such as via:
+   ``pip uninstall pelican-theme-foo``
+
+Package layout
+--------------
+
+A theme package will be installed under ``pelican/themes/<name>/`` and follows
+the same directory conventions as any other theme (``templates/``, and by default
+``static/``)::
+
+    pelican-theme-foo/                 # distribution name: pelican-theme-<name>
+    ├── pyproject.toml
+    └── pelican/                       # no __init__.py
+        └── themes/                    # no __init__.py
+            └── foo/                   # import name: pelican.themes.foo
+                ├── __init__.py        # required; may be empty
+                ├── templates/         # required (convention)
+                └── static/            # default THEME_STATIC_PATHS
+
+.. warning::
+
+   The ``pelican`` and ``pelican/themes`` folders must **not** contain an
+   ``__init__.py`` file — shipping one would overwrite Pelican's own files.
+   Keep those folders empty besides the theme folder itself, and contain all
+   of your theme's files under ``pelican/themes/<name>/``.
+
+A minimal ``pyproject.toml`` using the Hatchling build backend::
+
+    [build-system]
+    requires = ["hatchling"]
+    build-backend = "hatchling.build"
+
+    [tool.hatch.build.targets.wheel]
+    packages = ["pelican"]
+
+    [project]
+    name = "pelican-theme-foo"
+    version = "1.0.0"
+    classifiers = ["Framework :: Pelican :: Themes"]
+
+The ``uv_build`` backend works with ``module-name = "pelican.themes.foo"`` and
+``module-root = ""``. With Setuptools, enable ``namespaces = true``.
+
+Pelican detects theme packages installed in editable/development mode
+(``pip install -e .``), including Setuptools' default editable mode. If a theme
+installed with another build backend is not detected, select it explicitly
+with ``THEME``. For Setuptools, another option is to reinstall with
+``pip install -e . --config-settings editable_mode=compat``.
+
+Selecting a package theme
+-------------------------
+
+Install the package (for example, ``pip install pelican-theme-foo``), then
+reference it by name — the short name or the full
+import name — in ``THEME`` or via ``-t``/``--theme``::
+
+    THEME = "foo"
+    # or: pelican content -t foo
+
+If ``THEME`` is not set at all, Pelican auto-detects: with no theme packages
+installed it uses the built-in ``notmyidea`` theme; with exactly one theme
+package installed it uses that package and logs it; with several installed it
+stops and asks you to set ``THEME`` or pass ``-t``/``--theme``. Directory
+themes and built-in themes never count toward auto-detection.
+
+The theme module interface
+--------------------------
+
+Everything in ``pelican/themes/<name>/__init__.py`` is optional; an empty
+``__init__.py`` is a valid theme. A theme may provide:
+
+``__version__``
+    A version string, exposed to templates as ``THEME_VERSION``. Without it,
+    Pelican uses the version of the distribution that installed the theme,
+    if it can find one.
+
+``DEFAULT_SETTINGS``
+    A dictionary of settings the theme would like to provide defaults for.
+    Theme defaults rank below the user's settings but above Pelican's own::
+
+        Pelican defaults < theme defaults < settings file < -e overrides
+
+    This is the only way for a theme to change Pelican's defaults — such as
+    ``DIRECT_TEMPLATES`` or ``THEME_STATIC_PATHS`` — without overriding the
+    user. ``JINJA_FILTERS``, ``JINJA_GLOBALS``, and ``JINJA_TESTS`` are
+    merged key by key with the user's entries, and the user's entry wins on
+    duplicates, so a theme can add Jinja customizations without a plugin. A
+    ``THEME`` entry in ``DEFAULT_SETTINGS`` is ignored with a warning.
+
+``initialize(settings)``
+    Called once per Pelican instance, after the plugins are registered — so
+    ``plugin_enabled`` works — and before any signal fires, with the final
+    settings dictionary. Use it for housekeeping, injecting variables, and
+    connecting to signals. It must be safe to call more than once: autoreload
+    builds a new ``Pelican`` on every change, and blinker skips duplicate
+    signal connections.
+
+Unlike a plugin, a theme failure is fatal: if the chosen theme package cannot
+be imported, or its ``initialize()`` raises, Pelican stops with an error
+naming the theme. A site cannot render without its single theme, whereas a
+plugin ``register()`` failure is logged and skipped.
+
+.. note::
+
+   Tools that call ``configure_settings()`` directly — such as the
+   i18n_subsites plugin, which sets ``THEME`` per language — get the theme's
+   path but not its ``DEFAULT_SETTINGS``. ``THEME_PACKAGE`` and
+   ``THEME_VERSION`` are updated to match the new ``THEME``, so a ``Pelican``
+   instance built from those settings calls that theme's ``initialize()``.
+
+Migrating an existing theme
+---------------------------
+
+Themes published as regular Python packages that expose a ``get_path()``
+function — Seafoam, Plumage, and Alchemy, for example — keep working:
+``THEME`` still accepts paths. To move to the namespace layout, add the
+``pelican/themes/<name>/`` structure above and keep a top-level shim for a
+release or two. The distribution can keep its existing name; ``pelican-themes``
+finds the distribution that installed the theme either way.
+
+
 .. _templates-variables:
 
 Templates and Variables

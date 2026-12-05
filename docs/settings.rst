@@ -1290,8 +1290,28 @@ themes.
 .. data:: THEME
 
    Theme to use to produce the output. Can be a relative or absolute path to a
-   theme folder, or the name of a default theme or a theme installed via
-   :doc:`pelican-themes` (see below). The default theme is "notmyidea".
+   theme folder, the name of a default theme, the name of a theme installed via
+   :doc:`pelican-themes`, or the name of a theme installed as a Python package
+   (see :ref:`theme-packages`). The default theme is "notmyidea".
+
+   If ``THEME`` is not set and exactly one theme package is installed, Pelican
+   uses that package automatically; if several are installed, Pelican stops and
+   asks you to set ``THEME`` or pass ``-t``/``--theme``.
+
+.. data:: THEME_PACKAGE
+
+   Set by Pelican: the import name of the active theme package (for example
+   ``pelican.themes.foo``), or ``None`` when the active theme is a directory
+   theme. Available in templates and plugins.
+
+.. data:: THEME_VERSION
+
+   Set by Pelican: the version of the active theme package, taken from its
+   ``__version__``, or ``None`` when unknown or when the active theme is a
+   directory theme. Available in templates and plugins. Because it can be
+   ``None``, guard it in templates::
+
+       {% if THEME_VERSION %}v{{ THEME_VERSION }}{% endif %}
 
 .. data:: THEME_STATIC_DIR
 
@@ -1335,6 +1355,11 @@ There are a number of other themes available at
 https://github.com/getpelican/pelican-themes. Pelican comes with
 :doc:`pelican-themes`, a small script for managing themes.
 
+Themes can also be installed as Python packages under the ``pelican.themes``
+namespace package (see :ref:`theme-packages`). Such package themes are managed
+via Pip or similar package management tools, and the ``pelican-themes`` command
+will refuse to overwrite or remove them.
+
 You can define your own theme, either by starting from scratch or by
 duplicating and modifying a pre-existing theme. Here is :doc:`a guide on how to
 create your theme <themes>`.
@@ -1345,6 +1370,8 @@ Following are example ways to specify your preferred theme::
     THEME = "notmyidea"
     # Specify name of a theme installed via the pelican-themes tool
     THEME = "chunk"
+    # Specify name of a theme installed as a Python package
+    THEME = "foo"
     # Specify a customized theme, via path relative to the settings file
     THEME = "themes/mycustomtheme"
     # Specify a customized theme, via absolute path

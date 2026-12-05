@@ -9,6 +9,12 @@ Description
 ``pelican-themes`` is a command line tool for managing themes for Pelican. See
 :ref:`settings/themes` for settings related to themes.
 
+Themes installed as Python packages under the ``pelican.themes`` namespace
+(see :ref:`theme-packages`) are listed by ``pelican-themes``, but are managed
+with Pip or similar package management tools instead: this tool cannot be used
+to install, upgrade, symlink, or remove a theme whose name belongs to an
+installed package theme.
+
 
 Usage
 """""
@@ -51,16 +57,21 @@ or ``--list`` option:
 .. code-block:: console
 
     $ pelican-themes -l
-    notmyidea
+    foo 1.2.0 (pelican-theme-foo)
     two-column@
+    notmyidea
     simple
     $ pelican-themes --list
-    notmyidea
+    foo 1.2.0 (pelican-theme-foo)
     two-column@
+    notmyidea
     simple
 
-In this example, we can see there are three themes available: ``notmyidea``,
-``simple``, and ``two-column``.
+In this example, we can see there are four themes available. The first,
+``foo``, is a theme installed as a Python package; it is listed first, with
+its version and distribution when available. ``two-column`` is a theme
+installed by ``pelican-themes`` itself, and ``notmyidea`` and ``simple`` are
+the built-in themes, listed last.
 
 ``two-column`` is followed by an ``@`` because this theme is not copied to
 the Pelican theme path, but is instead just linked to it (see `Creating
@@ -82,7 +93,9 @@ Installing themes
 
 You can install one or more themes using the ``-i`` or ``--install`` option.
 This option takes as argument the path(s) of the theme(s) you want to install,
-and can be combined with the ``--verbose`` option:
+and can be combined with the ``--verbose`` option. This option cannot be used
+to install a theme whose name belongs to an installed package theme — uninstall
+the package first if you really want to replace it with a directory theme:
 
 .. code-block:: console
 
@@ -104,7 +117,10 @@ Removing themes
 
 The ``pelican-themes`` command can also remove themes from the Pelican themes
 path. The ``-r`` or ``--remove`` option takes as argument the name(s) of the
-theme(s) you want to remove, and can be combined with the ``--verbose`` option.
+theme(s) you want to remove, and can be combined with the ``--verbose``
+option. Themes installed as Python packages cannot be removed via the
+``--remove`` option; uninstall them with your package manager instead, such as
+via ``pip uninstall pelican-theme-foo``:
 
 .. code-block:: console
 
