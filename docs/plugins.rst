@@ -137,6 +137,11 @@ plugin installed with another build backend does not appear in the
 its short or full name. For setuptools, another option is to reinstall with
 ``pip install -e . --config-settings editable_mode=compat``.
 
+.. note::
+
+   Themes follow the same namespace package pattern under
+   ``pelican.themes``; see :ref:`theme-packages`.
+
 To easily set up the proper structure, a `cookiecutter template for plugins`_
 is provided. Refer to that project's README for instructions on how to use it.
 

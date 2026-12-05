@@ -64,6 +64,14 @@ How do I create my own theme?
 
 Please refer to :ref:`theming-pelican`.
 
+Can I install themes with Pip or similar package management tools?
+===================================================================
+
+Yes. Themes can be installed as Python packages under the ``pelican.themes``
+namespace package, in the same way as plugins. See :ref:`theme-packages` for
+the package layout, the theme module interface, and how automatic theme
+detection works.
+
 Can I override individual templates without forking the whole theme?
 ====================================================================
 
