@@ -1,4 +1,5 @@
 import argparse
+import importlib
 import importlib.metadata
 import json
 import logging
@@ -63,6 +64,7 @@ class Pelican:
 
         self.init_path()
         self.init_plugins()
+        self.init_theme()
         signals.initialized.send(self)
 
     def init_path(self):
@@ -88,6 +90,39 @@ class Pelican:
                     console.print_exception()
 
         self.settings["PLUGINS"] = [get_plugin_name(p) for p in self.plugins]
+
+    def init_theme(self):
+        """Import the theme package and run its `initialize()` hook.
+
+        Runs after the plugins, so `settings["PLUGINS"]` is already
+        normalized and a theme can check `plugin_enabled`. It still
+        runs before any signal fires, so `initialize()` can connect to
+        signals. The theme package is already imported (and cached in
+        `sys.modules`) by theme resolution; the import here only
+        covers settings that were built without going through
+        `read_settings()`.
+
+        A theme that cannot be imported, or whose `initialize()`
+        raises, stops the build: a site cannot render without its
+        single theme. Plugin `register()` failures are logged and
+        skipped instead. `initialize()` must be safe to call more
+        than once, because autoreload builds a new `Pelican` on every
+        change; blinker skips duplicate signal connections.
+        """
+        package = self.settings.get("THEME_PACKAGE")
+        if not package:
+            return
+        try:
+            module = importlib.import_module(package)
+        except Exception as e:
+            raise ValueError(f"Cannot import theme {package!r}: {e}") from e
+        initialize = getattr(module, "initialize", None)
+        if not callable(initialize):
+            return
+        try:
+            initialize(self.settings)
+        except Exception as e:
+            raise ValueError(f"Theme {package!r} failed to initialize: {e}") from e
 
     def run(self):
         """Run the generators and return"""
@@ -333,10 +368,12 @@ def parse_arguments(argv=None):
     parser.add_argument(
         "-t",
         "--theme-path",
+        "--theme",
         dest="theme",
-        help="Path where to find the theme templates. If not "
-        "specified, it will use the default one included with "
-        "pelican.",
+        help="Path to a theme directory, or the name of an installed "
+        "theme. If not specified, the default theme is used, unless "
+        "exactly one theme package is installed, in which case it is "
+        "used automatically.",
     )
 
     parser.add_argument(
