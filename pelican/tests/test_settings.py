@@ -55,6 +55,10 @@ class TestSettingsConfiguration(unittest.TestCase):
         expected["FEED_DOMAIN"] = ""
         expected["ARTICLE_EXCLUDES"] = ["pages"]
         expected["PAGE_EXCLUDES"] = [""]
+        # Added by read_settings: the default theme is a directory theme,
+        # so it has no package or version.
+        expected["THEME_PACKAGE"] = None
+        expected["THEME_VERSION"] = None
         self.maxDiff = None
         self.assertDictEqual(settings, expected)
 
