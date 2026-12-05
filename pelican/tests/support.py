@@ -45,6 +45,35 @@ def tmp_theme_path(path):
 
 
 @contextmanager
+def tmp_distribution(name, version, files):
+    """Context manager for temporarily installing distribution metadata.
+
+    Writes a `.dist-info` directory for the distribution `name` at
+    `version` whose RECORD lists `files`, and puts it on `sys.path`
+    so :mod:`importlib.metadata` finds it. The listed files are created
+    empty, because `Distribution.files` skips files that do not exist.
+    """
+    with temporary_folder() as folder:
+        dist_info = os.path.join(
+            folder, f"{name.replace('-', '_')}-{version}.dist-info"
+        )
+        os.mkdir(dist_info)
+        with open(os.path.join(dist_info, "METADATA"), "w") as f:
+            f.write(f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n")
+        with open(os.path.join(dist_info, "RECORD"), "w") as f:
+            f.writelines(f"{file},,\n" for file in files)
+        for file in files:
+            path = os.path.join(folder, *file.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            open(path, "w").close()
+        sys.path.insert(0, folder)
+        try:
+            yield
+        finally:
+            sys.path.remove(folder)
+
+
+@contextmanager
 def temporary_folder():
     """creates a temporary folder, return it and delete it afterwards.
 

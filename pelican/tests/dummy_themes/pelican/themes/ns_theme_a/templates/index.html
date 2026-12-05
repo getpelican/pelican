@@ -1,0 +1,7 @@
+{% extends "!theme/base.html" %}
+{% block content %}
+    <h1>{{ SITENAME }}</h1>
+    {% for article in articles %}
+        <p>{{ article.title }}</p>
+    {% endfor %}
+{% endblock %}
