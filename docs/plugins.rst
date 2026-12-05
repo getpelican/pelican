@@ -130,6 +130,13 @@ empty besides the listed folders in the above structure and keep your
 plugin related files contained solely in the ``pelican/plugins/myplugin``
 folder to avoid any issues.
 
+Pelican detects namespace plugins installed in editable/development mode
+(``pip install -e .``), including setuptools' default editable mode. If a
+plugin installed with another build backend does not appear in the
+``pelican-plugins`` output, list it explicitly in ``PLUGINS``, using either
+its short or full name. For setuptools, another option is to reinstall with
+``pip install -e . --config-settings editable_mode=compat``.
+
 To easily set up the proper structure, a `cookiecutter template for plugins`_
 is provided. Refer to that project's README for instructions on how to use it.
 
