@@ -443,7 +443,12 @@ class HTMLReader(BaseReader):
                     # If the attribute value contains a double quote, surround
                     # with single quotes, otherwise use double quotes.
                     if '"' in v:
-                        result += f"='{escape(v, quote=False)}'"
+                        # Escape any single quotes in the value as well, so
+                        # a value containing both quote types (e.g. JSON in
+                        # a data-* attribute) cannot terminate the attribute
+                        # early and corrupt the tag.
+                        escaped = escape(v, quote=False).replace("'", "&#x27;")
+                        result += f"='{escaped}'"
                     else:
                         result += f'="{escape(v, quote=False)}"'
             if close_tag:
