@@ -291,10 +291,22 @@ class ParseOverrides(argparse.Action):
         # Merge with values from earlier -e / --extra-settings flags so that
         # repeating the flag adds settings instead of replacing them.
         overrides = dict(getattr(namespace, self.dest, None) or {})
-        for item in values:
+        for index, item in enumerate(values):
             try:
                 k, v = item.split("=", 1)
             except ValueError:
+                # Since -e accepts any number of values, it also consumes a
+                # content path placed after it (`pelican -e KEY=VALUE content`).
+                # Keep a final value without "=" aside, as long as at least one
+                # KEY=VALUE pair came before it; parse_arguments() then uses it
+                # as the path if no path was given elsewhere.
+                if (
+                    index == len(values) - 1
+                    and index > 0
+                    and getattr(namespace, "trailing_path", None) is None
+                ):
+                    namespace.trailing_path = item
+                    break
                 raise ValueError(
                     "Extra settings must be specified as KEY=VALUE pairs "
                     f"but you specified {item}"
@@ -510,6 +522,15 @@ def parse_arguments(argv=None):
     )
 
     args = parser.parse_args(argv)
+
+    trailing_path = vars(args).pop("trailing_path", None)
+    if trailing_path is not None:
+        if args.path is not None:
+            raise ValueError(
+                "Extra settings must be specified as KEY=VALUE pairs "
+                f"but you specified {trailing_path}"
+            )
+        args.path = trailing_path
 
     if args.port is not None and not args.listen:
         logger.warning("--port without --listen has no effect")
