@@ -17,6 +17,34 @@ class TestParseOverrides(unittest.TestCase):
         args = parse_arguments("-e k1=1 k2=2 --extra-settings k3=3 -e k1=4".split())
         self.assertDictEqual(args.overrides, {"k1": 4, "k2": 2, "k3": 3})
 
+    def test_path_after_extra_settings(self):
+        """A content path placed after -e is not taken as a setting (#3366)."""
+        for argv in (
+            "-e k1=1 content",
+            "-e k1=1 k2=2 content",
+            "--verbose -e k1=1 k2=2 content",
+            "-e k1=1 -e k2=2 content",
+        ):
+            with self.subTest(argv=argv):
+                args = parse_arguments(argv.split())
+                self.assertEqual(args.path, "content")
+                self.assertEqual(args.overrides["k1"], 1)
+
+    def test_path_before_extra_settings(self):
+        args = parse_arguments("content -e k1=1 k2=2".split())
+        self.assertEqual(args.path, "content")
+        self.assertDictEqual(args.overrides, {"k1": 1, "k2": 2})
+
+    def test_extra_settings_value_without_equals_is_rejected(self):
+        for argv in (
+            "content -e k1=1 other",  # path was already given
+            "-e k1=1 content other",  # only the final value can be a path
+            "-e content",  # no KEY=VALUE pair before it
+            "-e k1=1 one -e k2=2 two",  # more than one candidate path
+        ):
+            with self.subTest(argv=argv), self.assertRaises(ValueError):
+                parse_arguments(argv.split())
+
     def test_parse_valid_json(self):
         json_values_python_values_map = {
             '""': "",
