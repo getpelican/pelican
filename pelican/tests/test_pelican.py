@@ -1,4 +1,5 @@
 import contextlib
+import importlib.util
 import io
 import locale
 import logging
@@ -11,11 +12,15 @@ from shutil import rmtree
 from tempfile import TemporaryDirectory, mkdtemp
 from unittest.mock import PropertyMock, patch
 
-from rich.console import Console
+if importlib.util.find_spec("rich"):
+    from rich.console import Console
+else:
+    Console = None
 
 import pelican.readers
 from pelican import Pelican, __version__, main
 from pelican.generators import StaticGenerator
+from pelican.log import console
 from pelican.settings import read_settings
 from pelican.tests.support import (
     LoggedTestCase,
@@ -300,7 +305,8 @@ class TestPelican(LoggedTestCase):
             with TemporaryDirectory() as temp_dir:
                 # Don't highlight anything.
                 # See https://rich.readthedocs.io/en/stable/highlighting.html
-                with patch("pelican.console", new=Console(highlight=False)):
+                test_console = Console(highlight=False) if Console else console
+                with patch("pelican.console", new=test_console):
                     main(["-o", temp_dir, "pelican/tests/simple_content"])
             self.assertIn("Processed 1 article", out.getvalue())
             self.assertEqual("", err.getvalue())
@@ -316,7 +322,8 @@ class TestPelican(LoggedTestCase):
                 with TemporaryDirectory() as temp_dir:
                     # Don't highlight anything.
                     # See https://rich.readthedocs.io/en/stable/highlighting.html
-                    with patch("pelican.console", new=Console(highlight=False)):
+                    test_console = Console(highlight=False) if Console else console
+                    with patch("pelican.console", new=test_console):
                         main(["-o", temp_dir, "pelican/tests/simple_content"])
                 self.assertIn("Processed 0 articles", out.getvalue())
                 self.assertLogCountEqual(
