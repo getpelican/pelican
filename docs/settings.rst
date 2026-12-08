@@ -31,10 +31,15 @@ double each inner double quote::
 
     pelican content -e "SITEURL=""foo"""
 
-In PowerShell, wrap the argument in single quotes and escape each double quote
-with a backslash::
+In Windows PowerShell 5.1, wrap the argument in single quotes and escape each
+double quote with a backslash::
 
     pelican content -e 'SITEURL=\"foo\"'
+
+In PowerShell 7.3 and later, native-command argument passing changed so the
+Bash-style quoting works unchanged::
+
+    pelican content -e 'SITEURL="foo"'
 
 When running Pelican from a VS Code task, use ``"type": "process"`` (not
 ``"type": "shell"``) and escape the double quotes with a backslash in the
