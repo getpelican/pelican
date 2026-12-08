@@ -313,7 +313,9 @@ class ParseOverrides(argparse.Action):
         setattr(namespace, self.dest, overrides)
 
 
-LOG_HANDLERS = {"plain": None, "rich": DEFAULT_LOG_HANDLER}
+LOG_HANDLERS = {"plain": None}
+if DEFAULT_LOG_HANDLER is not None:
+    LOG_HANDLERS["rich"] = DEFAULT_LOG_HANDLER
 
 
 def parse_arguments(argv=None):
@@ -454,11 +456,11 @@ def parse_arguments(argv=None):
 
     parser.add_argument(
         "--log-handler",
-        default="rich",
+        default="rich" if DEFAULT_LOG_HANDLER is not None else "plain",
         choices=LOG_HANDLERS,
         help=(
             "Which handler to use to format log messages. "
-            "The `rich` handler prints output in columns."
+            "The `rich` handler prints output in columns and requires Rich."
         ),
     )
 
