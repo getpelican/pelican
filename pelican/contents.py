@@ -376,12 +376,16 @@ class Content:
                 )
         elif what == "category":
             origin = joiner(siteurl, Category(path, self.settings).url)
+            origin = origin.replace("\\", "/")  # for Windows paths.
         elif what == "tag":
             origin = joiner(siteurl, Tag(path, self.settings).url)
+            origin = origin.replace("\\", "/")  # for Windows paths.
         elif what == "index":
             origin = joiner(siteurl, self.settings["INDEX_SAVE_AS"])
+            origin = origin.replace("\\", "/")  # for Windows paths.
         elif what == "author":
             origin = joiner(siteurl, Author(path, self.settings).url)
+            origin = origin.replace("\\", "/")  # for Windows paths.
         else:
             logger.warning(
                 "Replacement Indicator %r not recognized in %r, skipping replacement",
