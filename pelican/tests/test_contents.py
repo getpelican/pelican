@@ -1,9 +1,11 @@
 import datetime
 import locale
 import logging
+import ntpath
 import os.path
 from posixpath import join as posix_join
 from sys import platform
+from unittest import mock
 
 from jinja2.utils import generate_lorem_ipsum
 
@@ -765,6 +767,35 @@ class TestPage(TestBase):
             content,
             "A simple test, with a link to a"
             '<a href="http://notmyidea.org/images/poster.jpg">poster</a>',
+        )
+
+    def test_intrasite_link_relative_urls_windows_paths(self):
+        """Category/tag/index/author links must not contain backslashes.
+
+        With RELATIVE_URLS enabled, _link_replacer joins with os.path.join,
+        which uses backslashes on Windows. The filename/static/attach
+        branches already normalise those to forward slashes; the
+        category/tag/index/author branches must do the same.
+        """
+        args = self.page_kwargs.copy()
+        args["settings"] = get_settings(RELATIVE_URLS=True)
+        args["source_path"] = "content"
+        args["content"] = (
+            '<a href="{category}news">News</a> '
+            '<a href="{tag}python">Python</a> '
+            '<a href="{index}">Index</a> '
+            '<a href="{author}blogger">Blogger</a>'
+        )
+        page = Page(**args)
+        # Simulate Windows path joining on any platform.
+        with mock.patch("pelican.contents.os.path.join", ntpath.join):
+            content = page.get_content("..")
+        self.assertEqual(
+            content,
+            '<a href="../category/news.html">News</a> '
+            '<a href="../tag/python.html">Python</a> '
+            '<a href="../index.html">Index</a> '
+            '<a href="../author/blogger.html">Blogger</a>',
         )
 
     def test_multiple_authors(self):
