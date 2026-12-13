@@ -1059,39 +1059,32 @@ def fields2pelican(
                 with open(html_filename, "w", encoding="utf-8") as fp:
                     fp.write(new_content)
 
+                to_markup = out_markup if out_markup != "markdown" else "gfm"
                 if pandoc_version < (2,):
-                    parse_raw = "--parse-raw" if not strip_raw else ""
-                    wrap_none = (
-                        "--wrap=none" if pandoc_version >= (1, 16) else "--no-wrap"
-                    )
-                    cmd = (
-                        'pandoc --normalize {0} --from=html --to={1} {2} -o "{3}" "{4}"'
-                    )
-                    cmd = cmd.format(
-                        parse_raw,
-                        out_markup if out_markup != "markdown" else "gfm",
-                        wrap_none,
-                        out_filename,
-                        html_filename,
-                    )
+                    cmd = ["pandoc", "--normalize"]
+                    if not strip_raw:
+                        cmd.append("--parse-raw")
+                    cmd += [
+                        "--from=html",
+                        f"--to={to_markup}",
+                        "--wrap=none" if pandoc_version >= (1, 16) else "--no-wrap",
+                    ]
                 else:
-                    from_arg = "-f html+raw_html" if not strip_raw else "-f html"
-                    cmd = 'pandoc {0} --to={1}-smart --wrap=none -o "{2}" "{3}"'
-                    cmd = cmd.format(
-                        from_arg,
-                        out_markup if out_markup != "markdown" else "gfm",
-                        out_filename,
-                        html_filename,
-                    )
+                    from_fmt = "html+raw_html" if not strip_raw else "html"
+                    cmd = [
+                        "pandoc",
+                        "-f",
+                        from_fmt,
+                        f"--to={to_markup}-smart",
+                        "--wrap=none",
+                    ]
+                cmd += ["-o", out_filename, html_filename]
 
                 try:
-                    # cmd is composed from `out_filename` and `html_filename`,
-                    # both Pelican-controlled paths derived from the importer's
-                    # output_path argument. shell=True is needed for the
-                    # legacy invocation; this is a CLI tool the user runs
-                    # against their own export data, not a web-facing surface.
-                    # Removing shell=True is a behavior change and is deferred.
-                    rc = subprocess.call(cmd, shell=True)  # noqa: S602
+                    # Pass an argv list without a shell: out_filename can
+                    # embed a slug (e.g. <wp:post_name>) from the imported
+                    # export, so it must never be interpreted by a shell.
+                    rc = subprocess.call(cmd)  # noqa: S603
                     if rc < 0:
                         error = f"Child was terminated by signal {-rc}"
                         sys.exit(error)
