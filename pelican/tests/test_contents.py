@@ -811,6 +811,37 @@ class TestArticle(TestBase):
         article = Article(**article_kwargs)
         self.assertTrue(article._has_valid_save_as())
 
+    def test_valid_save_as_detects_sibling_prefix_breakout(self):
+        settings = get_settings()
+        article_kwargs = self._copy_page_kwargs()
+        article_kwargs["metadata"]["slug"] = "../output_backup/foo"
+        article_kwargs["settings"] = settings
+        article = Article(**article_kwargs)
+        self.assertFalse(article._has_valid_save_as())
+        self.assertLogCountEqual(
+            count=1,
+            msg=r"Skipping .*: file .* would be written outside output path",
+            level=logging.ERROR,
+        )
+        self.assertFalse(article.is_valid())
+
+    def test_valid_save_as_detects_override_sibling_prefix_breakout(self):
+        settings = get_settings()
+        article_kwargs = self._copy_page_kwargs()
+        article_kwargs["metadata"]["save_as"] = "../output_backup/foo.html"
+        article_kwargs["settings"] = settings
+        article = Article(**article_kwargs)
+        self.assertFalse(article._has_valid_save_as())
+
+    def test_valid_save_as_passes_empty_save_as(self):
+        settings = get_settings(ARTICLE_SAVE_AS="")
+        article_kwargs = self._copy_page_kwargs()
+        article_kwargs["metadata"]["slug"] = "foo"
+        article_kwargs["settings"] = settings
+        article = Article(**article_kwargs)
+        self.assertEqual(article.save_as, "")
+        self.assertTrue(article._has_valid_save_as())
+
 
 class TestStatic(LoggedTestCase):
     def setUp(self):

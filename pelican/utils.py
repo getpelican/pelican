@@ -49,9 +49,11 @@ logger = logging.getLogger(__name__)
 
 
 def sanitised_join(base_directory: str, *parts: str) -> str:
-    joined = posixize_path(os.path.abspath(os.path.join(base_directory, *parts)))
-    base = posixize_path(os.path.abspath(base_directory))
-    if not joined.startswith(base):
+    joined_abs = os.path.abspath(os.path.join(base_directory, *parts))
+    base_abs = os.path.abspath(base_directory)
+    joined = posixize_path(joined_abs)
+    # Check path-component containment to block sibling-prefix bypass (#3650).
+    if not pathlib.Path(joined_abs).is_relative_to(base_abs):
         raise RuntimeError(f"Attempted to break out of output directory to {joined}")
 
     return joined

@@ -1014,6 +1014,74 @@ class TestSanitisedJoin(unittest.TestCase):
             utils.posixize_path(os.path.abspath(os.path.join("/foo/bar", "test"))),
         )
 
+    def test_detect_sibling_prefix_breakout(self):
+        for sibling in (
+            "../output_backup/malicious.html",
+            "../output-leak/shell.html",
+            "../output2",
+        ):
+            with self.subTest(sibling=sibling):
+                with self.assertRaises(RuntimeError):
+                    utils.sanitised_join("/var/www/output", sibling)
+                with self.assertRaises(RuntimeError):
+                    utils.sanitised_join("/var/www/output/", sibling)
+                with self.assertRaises(RuntimeError):
+                    utils.sanitised_join("output", sibling)
+
+    def test_detect_absolute_sibling_prefix_breakout(self):
+        with self.assertRaisesRegex(
+            RuntimeError,
+            "Attempted to break out of output directory to "
+            "(.*?:)?/var/www/output_backup/malicious.html",
+        ):
+            utils.sanitised_join(
+                "/var/www/output", "/var/www/output_backup/malicious.html"
+            )
+
+    def test_pass_base_directory_itself(self):
+        expected = utils.posixize_path(os.path.abspath("/foo/bar"))
+        for parts in ((), ("",), (".",), ("sub/..",)):
+            with self.subTest(parts=parts):
+                self.assertEqual(utils.sanitised_join("/foo/bar", *parts), expected)
+
+    def test_pass_root_base_directory(self):
+        self.assertEqual(
+            utils.sanitised_join("/", "foo"),
+            utils.posixize_path(os.path.abspath("/foo")),
+        )
+        self.assertEqual(
+            utils.sanitised_join("/", "../foo"),
+            utils.posixize_path(os.path.abspath("/foo")),
+        )
+
+    def test_pass_trailing_slash_and_relative_base(self):
+        self.assertEqual(
+            utils.sanitised_join("/foo/bar/", "test"),
+            utils.posixize_path(os.path.abspath(os.path.join("/foo/bar", "test"))),
+        )
+        self.assertEqual(
+            utils.sanitised_join("output", "test.html"),
+            utils.posixize_path(os.path.abspath(os.path.join("output", "test.html"))),
+        )
+
+    @unittest.skipUnless(platform == "win32", "Windows-only path semantics")
+    def test_windows_edge_cases(self):
+        self.assertEqual(utils.sanitised_join("C:/", "foo"), "C:/foo")
+        self.assertEqual(
+            utils.sanitised_join(r"C:\Foo\Bar", r"c:\foo\bar\test"),
+            "c:/foo/bar/test",
+        )
+        with self.assertRaises(RuntimeError):
+            utils.sanitised_join(r"C:\Foo\Bar", r"D:\Foo\Bar\test")
+        self.assertEqual(
+            utils.sanitised_join("//server/share", "test"),
+            "//server/share/test",
+        )
+        with self.assertRaises(RuntimeError):
+            utils.sanitised_join("//server/share/output", "../output_backup/x")
+        with self.assertRaises(RuntimeError):
+            utils.sanitised_join("//server/share/output", "//server/other/x")
+
 
 class TestMemoized(unittest.TestCase):
     def test_memoized(self):

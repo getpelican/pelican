@@ -1639,3 +1639,50 @@ class TestJinja2Environment(TestCaseWithCLocale):
         expected = "[1]"
 
         self._test_jinja2_helper(settings, content, expected)
+
+
+class TestWriterPathContainment(unittest.TestCase):
+    def setUp(self):
+        self.temp_root = mkdtemp(prefix="pelicantests.")
+        self.temp_output = os.path.join(self.temp_root, "output")
+        os.makedirs(self.temp_output)
+        self.sibling_dir = os.path.join(self.temp_root, "output_backup")
+
+    def tearDown(self):
+        rmtree(self.temp_root)
+
+    def test_write_file_rejects_sibling_prefix_breakout(self):
+        writer = Writer(self.temp_output, settings=get_settings())
+        template = MagicMock()
+        template.render.return_value = "<html></html>"
+        with self.assertRaisesRegex(
+            RuntimeError,
+            "Attempted to break out of output directory to "
+            ".*/output_backup/malicious.html",
+        ):
+            writer.write_file(
+                "../output_backup/malicious.html",
+                template,
+                {"localsiteurl": ""},
+            )
+        self.assertFalse(os.path.exists(self.sibling_dir))
+
+    def test_write_file_allows_empty_name(self):
+        writer = Writer(self.temp_output, settings=get_settings())
+        template = MagicMock()
+        writer.write_file("", template, {"localsiteurl": ""})
+        template.render.assert_not_called()
+
+    def test_write_feed_rejects_sibling_prefix_breakout(self):
+        settings = get_settings(FEED_DOMAIN="")
+        writer = Writer(self.temp_output, settings=settings)
+        with self.assertRaisesRegex(
+            RuntimeError,
+            "Attempted to break out of output directory to .*/output_backup/feed.xml",
+        ):
+            writer.write_feed(
+                [],
+                get_context(settings),
+                path="../output_backup/feed.xml",
+            )
+        self.assertFalse(os.path.exists(self.sibling_dir))
