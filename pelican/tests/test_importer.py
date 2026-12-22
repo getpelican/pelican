@@ -392,7 +392,7 @@ class TestWordpressXmlImporter(TestCaseWithCLocale):
         caption = re.search(r"\[caption", md)
         self.assertFalse(caption)
 
-        for occurence in [
+        for occurrence in [
             "/theme/img/xpelican.png.pagespeed.ic.Rjep0025-y.png",
             "/theme/img/xpelican-3.png.pagespeed.ic.m-NAIdRCOM.png",
             "/theme/img/xpelican.png.pagespeed.ic.Rjep0025-y.png",
@@ -402,7 +402,7 @@ class TestWordpressXmlImporter(TestCaseWithCLocale):
         ]:
             # pandoc 2.x converts into ![text](src)
             # pandoc 3.x converts into <figure>src<figcaption>text</figcaption></figure>
-            self.assertIn(occurence, md)
+            self.assertIn(occurrence, md)
 
 
 class TestBuildHeader(unittest.TestCase):
