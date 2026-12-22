@@ -515,7 +515,7 @@ class Readers(FileStampDataCacher):
     This class contains a mapping of file extensions / Reader classes, to know
     which Reader class must be used to read a file (based on its extension).
     This is customizable both with the 'READERS' setting, and with the
-    'readers_init' signall for plugins.
+    'readers_init' signal for plugins.
 
     """
 
