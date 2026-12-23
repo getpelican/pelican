@@ -3,7 +3,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import PropertyMock, patch
 
 from pelican import readers
-from pelican.contents import Article, Static
+from pelican.contents import Article, Page, SkipStub, Static
 from pelican.tests.support import get_settings, unittest
 from pelican.utils import SafeDatetime
 
@@ -103,6 +103,22 @@ class DefaultReaderTest(ReaderTest):
                     )
                     self.assertEqual(article.title, "")
                     self.assertFalse(article.is_valid())
+
+    def test_skip_status_is_case_insensitive(self):
+        with TemporaryDirectory() as content_path:
+            r = readers.Readers(settings=get_settings(PATH=content_path))
+            for status in ("skip", "Skip", "SKIP"):
+                filename = f"{status}.rst"
+                with open(os.path.join(content_path, filename), "w") as f:
+                    f.write(f"Title\n#####\n\n:status: {status}\n\nContent.\n")
+                for content_class in (Article, Page):
+                    with self.subTest(status=status, content_class=content_class):
+                        content = r.read_file(
+                            base_path=content_path,
+                            path=filename,
+                            content_class=content_class,
+                        )
+                        self.assertIsInstance(content, SkipStub)
 
     def test_readfile_path_metadata_implicit_dates(self):
         test_file = "article_with_metadata_implicit_dates.html"
