@@ -953,6 +953,88 @@ class MdReaderTest(ReaderTest):
         }
         self.assertDictHasSubset(metadata, expected)
 
+    def read_markdown(self, text, **settings):
+        reader = readers.MarkdownReader(settings=get_settings(**settings))
+        with TemporaryDirectory() as folder:
+            path = os.path.join(folder, "article.md")
+            with open(path, "w", encoding="utf-8") as article:
+                article.write(text)
+            return reader.read(path)
+
+    def test_title_from_heading(self):
+        content, metadata = self.read_markdown(
+            "Category: test\n\n# My *first* title\n\nText\n\n# Second\n",
+            MARKDOWN_TITLE_FROM_HEADING=True,
+        )
+        self.assertEqual(
+            metadata, {"category": "test", "title": "My <em>first</em> title"}
+        )
+        self.assertEqual(content, "<p>Text</p>\n<h1>Second</h1>")
+
+    def test_title_from_heading_before_metadata(self):
+        for separator in ("\n", "\n\n"):
+            with self.subTest(separator=separator):
+                content, metadata = self.read_markdown(
+                    f"# My title{separator}Date: 2019-07-15\nCategory: test\n\nText\n",
+                    MARKDOWN_TITLE_FROM_HEADING=True,
+                )
+                self.assertEqual(
+                    metadata,
+                    {
+                        "title": "My title",
+                        "date": SafeDatetime(2019, 7, 15),
+                        "category": "test",
+                    },
+                )
+                self.assertEqual(content, "<p>Text</p>")
+
+    def test_title_from_other_heading_forms_before_metadata(self):
+        for heading in ("#My title\n", "# My title #\n", "My title\n========\n"):
+            with self.subTest(heading=heading):
+                content, metadata = self.read_markdown(
+                    f"{heading}\nDate: 2019-07-15\n\nText\n",
+                    MARKDOWN_TITLE_FROM_HEADING=True,
+                )
+                self.assertEqual(
+                    metadata,
+                    {"title": "My title", "date": SafeDatetime(2019, 7, 15)},
+                )
+                self.assertEqual(content, "<p>Text</p>")
+
+    def test_text_after_title_heading_is_not_metadata(self):
+        content, metadata = self.read_markdown(
+            "# My title\n\nNote: this is\nordinary text.\n",
+            MARKDOWN_TITLE_FROM_HEADING=True,
+        )
+        self.assertEqual(metadata, {"title": "My title"})
+        self.assertEqual(content, "<p>Note: this is\nordinary text.</p>")
+
+    def test_title_from_heading_is_off_by_default(self):
+        content, metadata = self.read_markdown("# Heading\n\nText\n")
+        self.assertNotIn("title", metadata)
+        self.assertEqual(content, "<h1>Heading</h1>\n<p>Text</p>")
+
+    def test_title_metadata_overrides_heading(self):
+        content, metadata = self.read_markdown(
+            "Title: Explicit\n\n# Heading\n\nText\n",
+            MARKDOWN_TITLE_FROM_HEADING=True,
+        )
+        self.assertEqual(metadata["title"], "Explicit")
+        self.assertEqual(content, "<h1>Heading</h1>\n<p>Text</p>")
+
+    def test_title_from_heading_only_at_start_of_content(self):
+        for text in (
+            "Text\n\n# Heading\n",
+            "```\n# comment\n```\n\n# Heading\n",
+            "## Section\n\n# Heading\n",
+        ):
+            with self.subTest(text=text):
+                content, metadata = self.read_markdown(
+                    text, MARKDOWN_TITLE_FROM_HEADING=True
+                )
+                self.assertNotIn("title", metadata)
+                self.assertIn("<h1>Heading</h1>", content)
+
     def test_empty_file(self):
         reader = readers.MarkdownReader(settings=get_settings())
         content, metadata = reader.read(_path("empty.md"))

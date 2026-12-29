@@ -137,6 +137,7 @@ DEFAULT_CONFIG = {
         },
         "output_format": "html5",
     },
+    "MARKDOWN_TITLE_FROM_HEADING": False,
     "JINJA_FILTERS": {},
     "JINJA_GLOBALS": {},
     "JINJA_TESTS": {},
