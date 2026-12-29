@@ -203,10 +203,9 @@ metadata block, and headings should follow it.
 The headings used for metadata extraction are automatically removed from the
 content to avoid duplication in the output.
 
-See the :ref:`HEADING_METADATA <settings/HEADING_METADATA>`,
-:ref:`HEADING_METADATA_MAP <settings/HEADING_METADATA_MAP>`, and
-:ref:`HEADING_METADATA_PATTERNS <settings/HEADING_METADATA_PATTERNS>` settings
-in the documentation for configuration options.
+See the :data:`HEADING_METADATA`, :data:`HEADING_METADATA_MAP`, and
+:data:`HEADING_METADATA_PATTERNS` settings in the documentation for
+configuration options.
 
 Pages
 =====
