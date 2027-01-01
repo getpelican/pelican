@@ -425,6 +425,15 @@ class TestUtils(LoggedTestCase):
         self.assertEqual(utils.truncate_html_paragraphs(three, 3), three)
         self.assertEqual(utils.truncate_html_paragraphs(three, 4), three)
 
+        # Paragraphs may carry attributes (e.g. from raw HTML in Markdown)
+        # and tag names are case-insensitive in HTML.
+        attributed = '<p class="lead">one</p><P id="second">two</P>'
+        self.assertEqual(
+            utils.truncate_html_paragraphs(attributed, 1),
+            '<p class="lead">one</p>',
+        )
+        self.assertEqual(utils.truncate_html_paragraphs(attributed, 2), attributed)
+
     def test_strip_toc_elements_from_html(self):
         # Test removing TOC div with various class names
         html_with_toc = (
