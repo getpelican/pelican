@@ -657,16 +657,13 @@ def truncate_html_paragraphs(s, count):
 
     Newlines in the HTML are preserved.
     """
-    paragraphs = []
-    tag_stop = 0
-    substr = s[:]
-    for _ in range(count):
-        substr = substr[tag_stop:]
-        tag_start = substr.find("<p>")
-        tag_stop = substr.find("</p>") + len("</p>")
-        paragraphs.append(substr[tag_start:tag_stop])
+    if count <= 0:
+        return ""
 
-    return "".join(paragraphs)
+    paragraphs = re.findall(
+        r"<p(?:\s[^>]*)?>.*?</p\s*>", s, flags=re.DOTALL | re.IGNORECASE
+    )
+    return "".join(paragraphs[:count])
 
 
 def strip_toc_elements_from_html(html: str) -> str:
