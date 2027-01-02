@@ -1,13 +1,34 @@
 import logging
+import traceback
 import warnings
 from collections import defaultdict
+from contextlib import nullcontext
 
-from rich.console import Console
-from rich.logging import RichHandler
+
+def _create_console():
+    try:
+        from rich import console as rich_console  # noqa: PLC0415
+        from rich.logging import RichHandler  # noqa: PLC0415
+    except ModuleNotFoundError as exc:
+        if exc.name != "rich":
+            raise
+
+        class PlainConsole:
+            print = staticmethod(print)
+            print_exception = staticmethod(traceback.print_exc)
+
+            def status(self, _message):
+                return nullcontext()
+
+        return PlainConsole(), None
+
+    console = rich_console.Console()
+    return console, RichHandler(console=console)
+
+
+console, DEFAULT_LOG_HANDLER = _create_console()
 
 __all__ = ["init"]
-
-console = Console()
 
 
 class FilteredMessage(Exception):
@@ -121,8 +142,6 @@ class FatalLogger(LimitLogger):
 logging.setLoggerClass(FatalLogger)
 # force root logger to be of our preferred class
 logging.getLogger().__class__ = FatalLogger
-
-DEFAULT_LOG_HANDLER = RichHandler(console=console)
 
 
 def init(

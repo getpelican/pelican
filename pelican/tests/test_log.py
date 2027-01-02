@@ -1,7 +1,10 @@
+import io
 import logging
+import sys
 import unittest
 from collections import defaultdict
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from unittest.mock import patch
 
 from pelican import log
 from pelican.tests.support import LogCountHandler
@@ -31,6 +34,24 @@ class TestLog(unittest.TestCase):
         finally:
             self._reset_limit_filter()
             self.handler.flush()
+
+    def test_without_rich(self):
+        with patch.dict(sys.modules, {"rich": None}):
+            console, handler = log._create_console()
+
+        self.assertIsNone(handler)
+        output = io.StringIO()
+        with redirect_stdout(output), console.status("Generating..."):
+            console.print("Done")
+        self.assertEqual(output.getvalue(), "Done\n")
+
+        error = io.StringIO()
+        with redirect_stderr(error):
+            try:
+                raise ValueError("test error")
+            except ValueError:
+                console.print_exception()
+        self.assertIn("ValueError: test error", error.getvalue())
 
     def test_log_filter(self):
         def do_logging():

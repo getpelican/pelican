@@ -60,6 +60,12 @@ To exit the virtual environment, type ``deactivate``.
 Optional packages
 -----------------
 
+For enhanced console output and logging, install Rich::
+
+    python3 -m pip install --user rich
+
+Without Rich, Pelican uses plain console output and logging.
+
 If you plan on using `Markdown <https://pypi.org/project/Markdown/>`_ as a
 markup format, you can install Pelican with Markdown support::
 
