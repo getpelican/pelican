@@ -150,6 +150,37 @@ class TestWordpressXmlImporter(TestCaseWithCLocale):
             fname = next(iter(silent_f2p(test_post, "markdown", temp, dirpage=True)))
             self.assertTrue(fname.endswith(f"pages{os.path.sep}empty.md"))
 
+    def test_pandoc_filename_is_not_shell_interpreted(self):
+        # A slug from the export (e.g. <wp:post_name>) ends up in the
+        # output filename; it must reach pandoc as a plain path, never
+        # as shell syntax. TAB separates the would-be shell words, since
+        # spaces are filtered out of filenames.
+        silent_f2p = mute(True)(fields2pelican)
+        with temporary_folder() as temp:
+            marker = os.path.join(temp, "pwned.txt")
+            code = "import\tos;os.system(bytes({}).decode())".format(
+                str(list(("touch " + marker).encode())).replace(" ", "")
+            )
+            filename = f"hello$(python3\t-c\t'{code}')"
+            fields = [
+                (
+                    "Hello",
+                    "Welcome.",
+                    filename,
+                    "2026-01-01 10:00:00",
+                    "author",
+                    ["News"],
+                    [],
+                    "published",
+                    "article",
+                    "wp-html",
+                )
+            ]
+            list(silent_f2p(fields, "rst", temp))
+            self.assertFalse(os.path.exists(marker))
+            outputs = [f for f in os.listdir(temp) if f.endswith(".rst")]
+            self.assertEqual(len(outputs), 1)
+
     def test_dircat(self):
         silent_f2p = mute(True)(fields2pelican)
         test_posts = [
