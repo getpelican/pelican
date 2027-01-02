@@ -143,6 +143,9 @@ line to your settings file::
 
     FILENAME_METADATA = '(?P<title>.*)'
 
+For Markdown files, you can instead use a heading at the start of the content
+as the title, via the ``MARKDOWN_TITLE_FROM_HEADING`` setting.
+
 .. note::
 
    When experimenting with different settings (especially the metadata

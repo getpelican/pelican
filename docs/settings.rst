@@ -200,6 +200,22 @@ Basic settings
       The dictionary defined in your settings file will replace this default
       one.
 
+.. data:: MARKDOWN_TITLE_FROM_HEADING
+
+   If ``True``, a Markdown file without ``Title:`` metadata gets its title from
+   a level-one heading (``# My title``) at the start of its content. The heading
+   can come before or after the metadata, and is removed from the content so that
+   themes do not display the title twice. For example::
+
+       # My title
+
+       Date: 2010-12-03
+       Category: Python
+
+       This is the content of my blog post.
+
+   The default is ``False``.
+
 .. data:: OUTPUT_PATH
 
    Where to output the generated files. This should correspond to your web
