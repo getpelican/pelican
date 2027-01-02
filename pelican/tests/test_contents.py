@@ -781,6 +781,40 @@ class TestPage(TestBase):
         assert content.authors
         assert content.author == content.authors[0]
 
+    def test_summary_strips_toc_before_truncation(self):
+        """TOC elements are stripped before word and paragraph truncation."""
+        toc_html = (
+            '<div class="contents topic" id="table-of-contents">'
+            '<p class="topic-title">Table of Contents</p>'
+            '<ul class="simple">'
+            '<li><a href="#sec1">First Section Heading</a></li>'
+            '<li><a href="#sec2">Second Section Heading</a></li>'
+            '<li><a href="#sec3">Third Section Heading</a></li>'
+            "</ul></div>"
+            '<div class="section" id="sec1">'
+            "<h2>First Section</h2>"
+            "<p>Real introductory paragraph for the post.</p>"
+            "</div>"
+        )
+
+        word_kwargs = self._copy_page_kwargs()
+        word_kwargs["content"] = toc_html
+        word_kwargs["metadata"].pop("summary", None)
+        word_kwargs["settings"] = get_settings(SUMMARY_MAX_LENGTH=5)
+        word_page = Page(**word_kwargs)
+        word_summary = word_page.get_summary("")
+        self.assertIn("First Section", word_summary)
+        self.assertNotIn("table-of-contents", word_summary)
+
+        para_kwargs = self._copy_page_kwargs()
+        para_kwargs["content"] = toc_html
+        para_kwargs["metadata"].pop("summary", None)
+        para_kwargs["settings"] = get_settings(SUMMARY_MAX_PARAGRAPHS=1)
+        para_page = Page(**para_kwargs)
+        para_summary = para_page.get_summary("")
+        self.assertIn("Real introductory paragraph", para_summary)
+        self.assertNotIn("Table of Contents", para_summary)
+
 
 class TestArticle(TestBase):
     def test_template(self):

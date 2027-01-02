@@ -468,10 +468,12 @@ class Content:
         if "summary" in self.metadata:
             return self.metadata["summary"]
 
-        content = self.content
+        # Strip TOC elements before truncation so TOC entries do not consume
+        # the summary budget or leave broken anchors in summaries/excerpts
+        content = strip_toc_elements_from_html(self.content)
         max_paragraphs = self.settings.get("SUMMARY_MAX_PARAGRAPHS")
         if max_paragraphs is not None:
-            content = truncate_html_paragraphs(self.content, max_paragraphs)
+            content = truncate_html_paragraphs(content, max_paragraphs)
 
         if self.settings["SUMMARY_MAX_LENGTH"] is None:
             summary = content
@@ -481,10 +483,6 @@ class Content:
                 self.settings["SUMMARY_MAX_LENGTH"],
                 self.settings["SUMMARY_END_SUFFIX"],
             )
-
-        # Strip TOC elements that would contain broken links in summary context
-        # TOC anchors only work in full article view, not in summaries/excerpts
-        summary = strip_toc_elements_from_html(summary)
 
         return summary
 
