@@ -183,8 +183,9 @@ class TestCache(unittest.TestCase):
         generator.readers.read_file = MagicMock()
         generator.generate_context()
         """
-        7 files don't get cached because they were not valid
+        8 files don't get cached because they were not valid
         - article_with_attributes_containing_double_quotes.html
+        - article_with_attributes_containing_mixed_quotes.html
         - article_with_comments.html
         - article_with_null_attributes.html
         - 2012-11-30_md_w_filename_meta#foo-bar.md
@@ -192,7 +193,7 @@ class TestCache(unittest.TestCase):
         - empty_with_bom.md
         - article_skip.md
         """
-        self.assertEqual(generator.readers.read_file.call_count, 7)
+        self.assertEqual(generator.readers.read_file.call_count, 8)
 
     def test_article_reader_content_caching(self):
         """Test raw article content caching at the reader level"""

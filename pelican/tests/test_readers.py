@@ -1107,6 +1107,17 @@ class HTMLReaderTest(ReaderTest):
             page.content,
         )
 
+    def test_article_with_attributes_containing_mixed_quotes(self):
+        page = self.read_file(
+            path="article_with_attributes_containing_" + "mixed_quotes.html"
+        )
+        self.assertEqual(
+            """
+        <span data-test='{"msg": "User&#x27;s Guide"}'>Span content</span>
+    """,
+            page.content,
+        )
+
     def test_article_metadata_key_lowercase(self):
         # Keys of metadata should be lowercase.
         page = self.read_file(path="article_with_uppercase_metadata.html")
