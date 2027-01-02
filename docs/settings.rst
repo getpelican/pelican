@@ -465,6 +465,19 @@ following settings::
     PATH_METADATA = r"(?P<path_no_ext>.*)\..*"
     ARTICLE_URL = ARTICLE_SAVE_AS = PAGE_URL = PAGE_SAVE_AS = "{path_no_ext}.html"
 
+.. note::
+    Pelican groups translations by slug by default, even when their output
+    paths are different. On a site without translations, use the source path
+    as the translation identifier to distinguish same-slug content in
+    different folders::
+
+        ARTICLE_TRANSLATION_ID = PAGE_TRANSLATION_ID = "path_no_ext"
+
+    If your site has translations and unrelated content shares a slug,
+    use a metadata identifier shared by all language versions of each item
+    and distinct across unrelated content. See :data:`PAGE_TRANSLATION_ID` and
+    :data:`ARTICLE_TRANSLATION_ID`.
+
 Otherwise, you can use a variety of file metadata attributes within URL-related
 settings:
 
