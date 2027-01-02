@@ -32,6 +32,7 @@ SAMPLES_PATH = os.path.abspath(
 OUTPUT_PATH = os.path.abspath(os.path.join(CURRENT_DIR, "output"))
 
 INPUT_PATH = os.path.join(SAMPLES_PATH, "content")
+SIMPLE_CONTENT_PATH = os.path.join(CURRENT_DIR, "simple_content")
 SAMPLE_CONFIG = os.path.join(SAMPLES_PATH, "pelican.conf.py")
 SAMPLE_FR_CONFIG = os.path.join(SAMPLES_PATH, "pelican.conf_FR.py")
 
@@ -301,7 +302,7 @@ class TestPelican(LoggedTestCase):
                 # Don't highlight anything.
                 # See https://rich.readthedocs.io/en/stable/highlighting.html
                 with patch("pelican.console", new=Console(highlight=False)):
-                    main(["-o", temp_dir, "pelican/tests/simple_content"])
+                    main(["-o", temp_dir, SIMPLE_CONTENT_PATH])
             self.assertIn("Processed 1 article", out.getvalue())
             self.assertEqual("", err.getvalue())
 
@@ -317,7 +318,7 @@ class TestPelican(LoggedTestCase):
                     # Don't highlight anything.
                     # See https://rich.readthedocs.io/en/stable/highlighting.html
                     with patch("pelican.console", new=Console(highlight=False)):
-                        main(["-o", temp_dir, "pelican/tests/simple_content"])
+                        main(["-o", temp_dir, SIMPLE_CONTENT_PATH])
                 self.assertIn("Processed 0 articles", out.getvalue())
                 self.assertLogCountEqual(
                     1,
