@@ -685,7 +685,7 @@ class Readers(FileStampDataCacher):
             )
             context_signal.send(context_sender, metadata=metadata)
 
-        if metadata.get("status") == "skip":
+        if metadata.get("status", "").lower() == "skip":
             content_class = SkipStub
 
         return content_class(
