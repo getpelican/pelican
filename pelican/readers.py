@@ -1,4 +1,3 @@
-import datetime
 import logging
 import os
 import re
@@ -17,7 +16,13 @@ from pelican import rstdirectives  # NOQA
 from pelican.cache import FileStampDataCacher
 from pelican.contents import Author, Category, Page, SkipStub, Tag
 from pelican.plugins import signals
-from pelican.utils import file_suffix, get_date, pelican_open, posixize_path
+from pelican.utils import (
+    SafeDatetime,
+    file_suffix,
+    get_date,
+    pelican_open,
+    posixize_path,
+)
 
 try:
     from markdown import Markdown
@@ -755,7 +760,7 @@ def default_metadata(settings=None, process=None):
             if isinstance(settings["DEFAULT_DATE"], str):
                 metadata["date"] = get_date(settings["DEFAULT_DATE"])
             else:
-                metadata["date"] = datetime.datetime(*settings["DEFAULT_DATE"])
+                metadata["date"] = SafeDatetime(*settings["DEFAULT_DATE"])
     return metadata
 
 
@@ -763,9 +768,7 @@ def path_metadata(full_path, source_path, settings=None):
     metadata = {}
     if settings:
         if settings.get("DEFAULT_DATE", None) == "fs":
-            metadata["date"] = datetime.datetime.fromtimestamp(
-                os.stat(full_path).st_mtime
-            )
+            metadata["date"] = SafeDatetime.fromtimestamp(os.stat(full_path).st_mtime)
             metadata["modified"] = metadata["date"]
 
         # Apply EXTRA_PATH_METADATA for the source path and the paths of any
@@ -800,7 +803,7 @@ def parse_path_metadata(source_path, settings=None, process=None):
     ...     process=reader.process_metadata)
     >>> pprint.pprint(metadata)  # doctest: +ELLIPSIS
     {'category': <pelican.urlwrappers.Category object at ...>,
-     'date': datetime.datetime(2013, 1, 1, 0, 0),
+     'date': SafeDatetime(2013, 1, 1, 0, 0),
      'slug': 'my-slug'}
     """
     metadata = {}
