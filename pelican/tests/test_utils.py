@@ -361,7 +361,7 @@ class TestUtils(LoggedTestCase):
             "<!-- comment -->" + "word " * 20 + "<span>marker</span>",
         )
 
-        # Words with hypens and apostrophes.
+        # Words with hyphens and apostrophes.
         self.assertEqual(utils.truncate_html_words("a-b " * 100, 20), "a-b " * 20 + "…")
         self.assertEqual(
             utils.truncate_html_words("it's " * 100, 20), "it's " * 20 + "…"

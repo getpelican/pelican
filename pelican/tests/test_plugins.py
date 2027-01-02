@@ -442,7 +442,7 @@ class PluginTest(unittest.TestCase):
             self.assertFalse(plugin_enabled("unknown", plugins))
 
     def test_blinker_is_ordered(self):
-        """ensure that call order is connetion order"""
+        """ensure that call order is connection order"""
         dummy_signal = signal("dummpy_signal")
 
         functions = []
